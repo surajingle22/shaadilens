@@ -1,4 +1,4 @@
-import { Component, DestroyRef, ElementRef, afterNextRender, computed, effect, inject, input, output, resource, signal, untracked, viewChild } from '@angular/core';
+import { Component, DestroyRef, ElementRef, Injector, afterNextRender, computed, effect, inject, input, output, resource, signal, untracked, viewChild } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatChipsModule } from '@angular/material/chips';
 import { MatIconModule } from '@angular/material/icon';
@@ -62,7 +62,9 @@ export class GuestGallery {
   protected readonly total = signal(0);
   protected readonly loading = signal(false);
   protected readonly refreshing = signal(false);
-  protected readonly lightbox = signal<{ list: GuestPhoto[]; index: number; kind: 'mine' | 'maybe' | 'none' } | null>(null);
+  /** source 'grid' = the main grid (the viewer follows photos() as more pages load); 'maybe' = the strip. */
+  protected readonly lightbox = signal<{ list: GuestPhoto[]; index: number; kind: 'mine' | 'maybe' | 'none'; source: 'grid' | 'maybe' } | null>(null);
+  private readonly injector = inject(Injector);
   protected readonly busy = signal(false);
   /** "Add another selfie" overlay. */
   protected readonly addingSelfie = signal(false);
@@ -185,7 +187,29 @@ export class GuestGallery {
   }
 
   protected open(list: GuestPhoto[], index: number, kind: 'mine' | 'maybe'): void {
-    this.lightbox.set({ list, index, kind: this.isFull() ? 'none' : kind });
+    this.lightbox.set({ list, index, kind: this.isFull() ? 'none' : kind, source: kind === 'maybe' ? 'maybe' : 'grid' });
+  }
+
+  /**
+   * Viewer closed on photo `index`: keep the page where it was, and if you swiped to a photo that is now off
+   * screen, scroll just enough to show it (centered), so you continue from the last photo you looked at.
+   */
+  protected closeLightbox(index: number): void {
+    const lb = this.lightbox();
+    const list = lb?.source === 'grid' ? this.photos() : lb?.list;
+    const photo = list?.[index];
+    this.lightbox.set(null);
+    if (!photo) return;
+    afterNextRender({
+      read: () => {
+        const el = document.querySelector<HTMLElement>(`[data-photo-id="${CSS.escape(photo.id)}"]`);
+        if (!el) return;
+        const r = el.getBoundingClientRect();
+        const header = document.querySelector('app-guest-gallery .top')?.getBoundingClientRect().bottom ?? 0;
+        const visible = r.top >= header && r.bottom <= window.innerHeight && r.left >= 0 && r.right <= window.innerWidth;
+        if (!visible) el.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' });
+      },
+    }, { injector: this.injector });
   }
 
   /** "Yes, that's me": moves the photo to "Your photos"; its face also helps "Find more". */

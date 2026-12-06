@@ -73,7 +73,7 @@
     <p class="hint">We’re not sure about these. Tap one and tell us if it’s you — that also helps us find more.</p>
     <div class="strip">
       @for (p of probable.value(); track p.id; let i = $index) {
-        <button class="thumb" (click)="open(probable.value()!, i, 'maybe')"><img [src]="p.thumbUrl" alt="Maybe you" loading="lazy" /></button>
+        <button class="thumb" [attr.data-photo-id]="p.id" (click)="open(probable.value()!, i, 'maybe')"><img [src]="p.thumbUrl" alt="Maybe you" loading="lazy" /></button>
       }
     </div>
   </section>
@@ -83,7 +83,7 @@
 
 <div class="grid">
   @for (p of photos(); track p.id; let i = $index) {
-    <div class="cell-wrap">
+    <div class="cell-wrap" [attr.data-photo-id]="p.id">
       <button class="cell" (click)="open(photos(), i, 'mine')" [attr.aria-label]="'Photo ' + (i + 1)">
         <img [src]="p.thumbUrl" alt="" loading="lazy" />
       </button>
@@ -122,8 +122,8 @@
 }
 
 @if (lightbox(); as lb) {
-  <app-lightbox [photos]="lb.list" [startIndex]="lb.index" [canDownload]="session().allowSingleDownload" [feedback]="lb.kind"
-                (closed)="lightbox.set(null)" (download)="download($event)" (nearEnd)="lb.list === photos() && loadMore()"
+  <app-lightbox [photos]="lb.source === 'grid' ? photos() : lb.list" [startIndex]="lb.index" [canDownload]="session().allowSingleDownload" [feedback]="lb.kind"
+                (closed)="closeLightbox($event)" (download)="download($event)" (nearEnd)="lb.source === 'grid' && loadMore()"
                 (confirm)="confirm($event)" (reject)="reject($event)"
                 [selectable]="isSelection() && !selection()?.locked" [picks]="picks()"
                 (toggleSelect)="toggleSelect($event)" (editComment)="editComment($event)" />
