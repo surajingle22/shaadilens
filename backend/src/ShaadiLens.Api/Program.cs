@@ -27,7 +27,8 @@ try
         .Enrich.FromLogContext());
 
     builder.Services
-        .AddControllers(o => o.Filters.Add<ValidationFilter>())
+        // DemoGuardFilter: the public demo login only reaches [DemoAllowed] read-only actions of the demo event.
+        .AddControllers(o => { o.Filters.Add<ShaadiLens.Api.Auth.DemoGuardFilter>(); o.Filters.Add<ValidationFilter>(); })
         // Enums as strings in JSON ("FacesDetected", not 2) — easier to read in Angular and Swagger.
         .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
     builder.Services.AddProblemDetails();                       // errors as RFC 7807 JSON
@@ -93,6 +94,22 @@ try
     {
         app.Services.GetRequiredService<IRecurringJobManager>().AddOrUpdate<ShaadiLens.Infrastructure.Processing.PurgeJobs>(
             ShaadiLens.Infrastructure.Processing.PurgeJobs.RecurringJobId, j => j.PurgeExpiredAsync(CancellationToken.None), Cron.Hourly());
+
+        // Public demo (only when DEMO_ADMIN_USERNAME / _PASSWORD / DEMO_EVENT_ID are set): import the seed photos
+        // now (adds only, idempotent) and reset the demo event to the seed every night.
+        var demo = app.Services.GetRequiredService<Microsoft.Extensions.Options.IOptions<ShaadiLens.Application.Demo.DemoOptions>>().Value;
+        var recurring = app.Services.GetRequiredService<IRecurringJobManager>();
+        if (demo.Enabled)
+        {
+            recurring.AddOrUpdate<ShaadiLens.Infrastructure.Demo.DemoResetJob>(
+                ShaadiLens.Infrastructure.Demo.DemoResetJob.RecurringJobId, j => j.ResetAsync(CancellationToken.None), demo.ResetCron);
+            app.Services.GetRequiredService<IBackgroundJobClient>()
+                .Enqueue<ShaadiLens.Infrastructure.Demo.DemoResetJob>(j => j.SeedAsync(CancellationToken.None));
+        }
+        else
+        {
+            recurring.RemoveIfExists(ShaadiLens.Infrastructure.Demo.DemoResetJob.RecurringJobId);
+        }
     }
 
     // Background job dashboard (queues, retries, failures) — admin only.

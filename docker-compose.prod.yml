@@ -31,6 +31,9 @@ services:
     image: ${IMAGE_REGISTRY:-ghcr.io/surajingle22}/shaadilens-api:${IMAGE_TAG:?Set IMAGE_TAG (a commit SHA or latest)}
     build: !reset null
     restart: unless-stopped
+    volumes:
+      # same target as in docker-compose.yml → replaces ./demo-seed with the server's folder (public demo photos)
+      - ${DEMO_SEED_DIR:-/opt/shaadilens/demo-seed}:/data/demo-seed:ro
     logging: *logging
 
   reel-worker:

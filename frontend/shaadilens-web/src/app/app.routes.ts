@@ -1,22 +1,32 @@
 import { inject } from '@angular/core';
-import { Routes } from '@angular/router';
+import { Router, Routes } from '@angular/router';
 import { GuestSession } from './core/guest/guest-session';
+
+/** Started from the home screen (installed PWA), not a normal browser tab. */
+function isInstalledApp(): boolean {
+  return typeof window !== 'undefined' &&
+    (window.matchMedia?.('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true);
+}
 
 /**
  * Top-level routes. Each area is lazy-loaded so guests on mobile data never
  * download the admin bundle.
+ *   /            landing page
  *   /admin/...   photographer / couple (JWT login in Phase 1)
  *   /g/:token    guest share link (QR code target)
  */
 export const routes: Routes = [
-  // A guest who installed the app (PWA starts at "/") goes back to their gallery; everyone else → admin.
+  // "/" is the landing page and never opens a gallery by itself: the last link opened in a browser could be a
+  // private one (e.g. on the owner's own laptop). Only a guest who INSTALLED the app (home-screen PWA starts at
+  // "/") goes straight back to their gallery.
   {
     path: '',
     pathMatch: 'full',
-    redirectTo: () => {
-      const link = inject(GuestSession).lastLink();
-      return link ? `/g/${link}` : '/admin';
-    },
+    canActivate: [() => {
+      const link = isInstalledApp() ? inject(GuestSession).lastLink() : null;
+      return link ? inject(Router).createUrlTree(['/g', link]) : true;
+    }],
+    loadComponent: () => import('./shared/home/home-page').then((m) => m.HomePage),
   },
   { path: 'admin', loadChildren: () => import('./admin/admin.routes').then((m) => m.ADMIN_ROUTES) },
   { path: 'g', loadChildren: () => import('./guest/guest.routes').then((m) => m.GUEST_ROUTES) },

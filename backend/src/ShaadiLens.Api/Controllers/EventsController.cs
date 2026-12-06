@@ -13,10 +13,17 @@ public sealed record PublishRequest(bool IsPublished);
 [Authorize(Policy = AuthConstants.AdminPolicy)]
 public sealed class EventsController(EventService events, PhotoService photos) : ControllerBase
 {
+    /// <summary>All events — or, for the public demo login, only the demo event.</summary>
     [HttpGet]
-    public Task<IReadOnlyList<EventSummaryDto>> List(CancellationToken ct) => events.ListAsync(ct);
+    [DemoAllowed]
+    public async Task<IReadOnlyList<EventSummaryDto>> List(CancellationToken ct)
+    {
+        var all = await events.ListAsync(ct);
+        return User.DemoEventId() is { } demoEvent ? all.Where(e => e.Id == demoEvent).ToList() : all;
+    }
 
     [HttpGet("{id:guid}")]
+    [DemoAllowed(DemoScope.Event)]
     public Task<EventDto> Get(Guid id, CancellationToken ct) => events.GetAsync(id, ct);
 
     [HttpPost]
@@ -44,6 +51,7 @@ public sealed class EventsController(EventService events, PhotoService photos) :
     }
 
     [HttpGet("{id:guid}/stats")]
+    [DemoAllowed(DemoScope.Event)]
     public Task<EventStatsDto> Stats(Guid id, CancellationToken ct) => events.GetStatsAsync(id, ct);
 
     /// <summary>Do Guest-link guests see every highlight in the stories strip, or only the ones they are in?</summary>
@@ -71,6 +79,7 @@ public sealed class EventsController(EventService events, PhotoService photos) :
 
     /// <summary>Threshold preview: how many matches at a given threshold (and a histogram for a slider).</summary>
     [HttpGet("{id:guid}/face-settings/preview")]
+    [DemoAllowed(DemoScope.Event)]
     public Task<ThresholdPreviewDto> PreviewThreshold(Guid id, [FromQuery] float? threshold, CancellationToken ct) =>
         events.PreviewThresholdAsync(id, threshold, ct);
 
@@ -113,6 +122,7 @@ public sealed class EventsController(EventService events, PhotoService photos) :
     // ---------- photos ----------
 
     [HttpGet("{id:guid}/photos")]
+    [DemoAllowed(DemoScope.Event)]
     public Task<Application.Common.PagedResult<PhotoDto>> Photos(Guid id, [FromQuery] PhotoQuery query, CancellationToken ct) =>
         photos.ListAsync(id, query, ct);
 
@@ -127,6 +137,7 @@ public sealed class EventsController(EventService events, PhotoService photos) :
 
     /// <summary>Counts for the Blurry / Eyes closed / Duplicates filter chips.</summary>
     [HttpGet("{id:guid}/photos/culling")]
+    [DemoAllowed(DemoScope.Event)]
     public Task<CullingSummaryDto> Culling(Guid id, [FromQuery] Guid? collectionId, CancellationToken ct) =>
         photos.GetCullingSummaryAsync(id, collectionId, ct);
 
@@ -136,6 +147,7 @@ public sealed class EventsController(EventService events, PhotoService photos) :
 
     /// <summary>Good candidates for the guests' highlights strip (not marked yet).</summary>
     [HttpGet("{id:guid}/photos/highlight-suggestions")]
+    [DemoAllowed(DemoScope.Event)]
     public Task<IReadOnlyList<PhotoDto>> HighlightSuggestions(Guid id, [FromQuery] int count = 24, CancellationToken ct = default) =>
         photos.SuggestHighlightsAsync(id, count, ct);
 

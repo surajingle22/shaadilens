@@ -42,11 +42,13 @@ public sealed class GuestSelectionsController(SelectionService selections) : Con
 public sealed class SelectionsController(SelectionService selections) : ControllerBase
 {
     [HttpGet("events/{eventId:guid}/selections")]
+    [DemoAllowed(DemoScope.Event, "eventId")]
     public Task<IReadOnlyList<SelectionLinkDto>> List(Guid eventId, [FromQuery] Guid? linkId, CancellationToken ct) =>
         selections.ListAsync(eventId, linkId, ct);
 
     /// <summary>?format=names (one line for Lightroom) | csv | zip (originals). Optional ?linkId= for one Selection link.</summary>
     [HttpGet("events/{eventId:guid}/selections/export")]
+    [DemoAllowed(DemoScope.Event, "eventId")]
     public async Task Export(Guid eventId, [FromQuery] string format, [FromQuery] Guid? linkId,
         [FromServices] IStorageService storage, CancellationToken ct)
     {

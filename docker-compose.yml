@@ -67,9 +67,14 @@ services:
       Push__PrivateKey: ${VAPID_PRIVATE:-}
       Push__Subject: ${VAPID_SUBJECT:-mailto:admin@example.com}
       Uploader__ApiKey: ${UPLOADER_API_KEY:-}
+      # Public read-only demo (all three or nothing; see README "Live demo")
+      Demo__Username: ${DEMO_ADMIN_USERNAME:-}
+      Demo__Password: ${DEMO_ADMIN_PASSWORD:-}
+      Demo__EventId: ${DEMO_EVENT_ID:-}
       Processing__VideoWorkers: "0"           # reels are rendered by reel-worker, not here
     volumes:
       - photos:/data/photos
+      - ./demo-seed:/data/demo-seed:ro       # royalty-free sample photos for the public demo (see demo-seed/README.md)
     depends_on:
       postgres:
         condition: service_healthy

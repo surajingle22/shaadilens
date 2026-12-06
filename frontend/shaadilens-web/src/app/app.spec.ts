@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { provideRouter, withComponentInputBinding } from '@angular/router';
+import { Router, provideRouter, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { routes } from './app.routes';
 import { API } from './core/api/api-urls';
@@ -16,8 +16,29 @@ describe('App routes', () => {
     http = TestBed.inject(HttpTestingController);
   });
 
-  it('sends a signed-out visitor from / to the admin login', async () => {
-    const harnessPromise = RouterTestingHarness.create('/');
+  it('shows the landing page at / with the photographer sign-in', async () => {
+    localStorage.clear();
+    const harness = await RouterTestingHarness.create('/');
+    const text = harness.routeNativeElement?.textContent ?? '';
+    expect(text).toContain('Self-hosted wedding photo sharing');
+    expect(text).toContain('Photographer sign in');
+    http.expectNone(API.me);
+  });
+
+  it('never opens a gallery from / by itself, even if this browser opened one before', async () => {
+    // A still-valid guest session saved in this browser (e.g. the owner's own private gallery).
+    localStorage.clear();
+    localStorage.setItem('sl_last_link', 'privatelink1');
+    localStorage.setItem('sl_guest_privatelink1', JSON.stringify({ jwt: 'x', expiresAt: '2999-01-01T00:00:00Z' }));
+    const harness = await RouterTestingHarness.create('/');
+    expect(TestBed.inject(Router).url).toBe('/');
+    expect(harness.routeNativeElement?.textContent).toContain('Back to your photos'); // a button, not a redirect
+    http.expectNone('/api/v1/public/links/privatelink1');
+    localStorage.clear();
+  });
+
+  it('sends a signed-out visitor from /admin to the login', async () => {
+    const harnessPromise = RouterTestingHarness.create('/admin');
     await vi.waitFor(() => http.expectOne(API.me).flush(null, { status: 401, statusText: 'Unauthorized' }), { timeout: 5000 }); // first lazy route load can be slow on a cold CI box
     const harness = await harnessPromise;
     expect(harness.routeNativeElement?.textContent).toContain('ShaadiLens admin');

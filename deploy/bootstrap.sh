@@ -194,14 +194,15 @@ step "6/7 $APP_ROOT"
 #   app/        git checkout — only compose files, Caddyfile and scripts are used (images come from GHCR)
 #   .env        production settings and secrets (chmod 600)
 #   music/      royalty-free tracks for reels (copy yours here)
+#   demo-seed/  royalty-free sample photos for the public demo (only if DEMO_* is set)
 #   backups/    database dumps + photo snapshots
 #   state/      which version is deployed (written by deploy.sh)
 #   logs/       cron job logs
 install -d -m 750 -o "$DEPLOY_USER" -g "$DEPLOY_USER" "$APP_ROOT"
-for d in music backups backups/db backups/photos state logs; do
+for d in music demo-seed backups backups/db backups/photos state logs; do
   install -d -m 750 -o "$DEPLOY_USER" -g "$DEPLOY_USER" "$APP_ROOT/$d"
 done
-chmod 755 "$APP_ROOT/music"   # containers read it as a non-root user
+chmod 755 "$APP_ROOT/music" "$APP_ROOT/demo-seed"   # containers read them as a non-root user
 
 if [[ -d "$APP_ROOT/app/.git" ]]; then
   ok "repo already checked out (deploy.sh updates it)"

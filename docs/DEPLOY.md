@@ -274,3 +274,35 @@ dc start api reel-worker
 | Deploy history | `/opt/shaadilens/logs/deploy.log`, `/opt/shaadilens/state/{current,previous,history}` |
 | Deploy output | GitHub → Actions → the run → job **deploy** |
 | Container status / logs | `dc ps`, `dc logs --tail=100 api` (with `dc` defined as above) |
+
+## 6. Public read-only demo (optional)
+
+A second login for a portfolio / résumé link. It is **not** an admin: role `DemoAdmin`, and a global filter
+(`DemoGuardFilter`) lets it reach only actions marked `[DemoAllowed]` — all read-only (GET) — and only for the one
+event `DEMO_EVENT_ID`. Every change, every other event, settings, diagnostics, uploads, the Hangfire dashboard and
+guests' selfies are refused with **403** by the API. Guests' phone numbers and emails are hidden from it.
+
+**1. Server `.env`** (`sudo -u deploy nano /opt/shaadilens/.env`), then deploy (or `dc up -d api`):
+```
+DEMO_ADMIN_USERNAME=demo@shaadilens.app      # anything; shown in the README
+DEMO_ADMIN_PASSWORD=<long random password>   # put the same value in the README yourself
+DEMO_EVENT_ID=01a1cff5-df45-7125-8d3e-66b8b1eeda73
+```
+All three or none (empty = no demo login). No GitHub secrets are needed — the values live only on the server.
+
+**2. Seed photos** — royalty-free only (Unsplash / Pexels licence), no real guests or family. A sub-folder named
+like a collection puts its photos there (`Haldi/`, `Wedding/` …):
+```powershell
+scp -i $env:USERPROFILE\.ssh\shaadilens_oci -r .\demo-seed\* ubuntu@<VM_IP>:/tmp/demo-seed/
+ssh -i $env:USERPROFILE\.ssh\shaadilens_oci ubuntu@<VM_IP> "sudo mkdir -p /opt/shaadilens/demo-seed && sudo cp -r /tmp/demo-seed/* /opt/shaadilens/demo-seed/ && sudo chmod -R a+rX /opt/shaadilens/demo-seed && rm -rf /tmp/demo-seed"
+```
+
+**What runs** (Hangfire, `api` container):
+- on every start: **seed** — imports seed photos that are missing (identical files are skipped by hash) and makes
+  sure a *Guest* link and a *Full* link exist (no registration form, so visitors are never asked for contact details);
+- nightly at 03:00 IST (job `demo-reset`): **reset** — the same, plus removes every non-seed photo and every guest
+  who tried the demo links (selfies, matches, reels).
+
+Safety: it only ever touches `DEMO_EVENT_ID`; it does nothing if the seed folder is empty or missing, and refuses
+an event with more than 200 photos (`Demo__MaxPhotos`) — so a wrong id can never wipe a real wedding. Look for
+`Demo reset` / `Refusing to reset` in `dc logs api`.

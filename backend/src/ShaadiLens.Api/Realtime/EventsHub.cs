@@ -38,8 +38,12 @@ public sealed class EventsHub : Hub
         await base.OnConnectedAsync();
     }
 
+    /// <summary>The public demo login may only watch the demo event.</summary>
     [Authorize(Policy = AuthConstants.AdminPolicy)]
-    public Task WatchEvent(Guid eventId) => Groups.AddToGroupAsync(Context.ConnectionId, AdminGroup(eventId));
+    public Task WatchEvent(Guid eventId) =>
+        Context.User?.IsDemo() == true && Context.User.DemoEventId() != eventId
+            ? throw new HubException("Not part of the demo.")
+            : Groups.AddToGroupAsync(Context.ConnectionId, AdminGroup(eventId));
 
     [Authorize(Policy = AuthConstants.AdminPolicy)]
     public Task UnwatchEvent(Guid eventId) => Groups.RemoveFromGroupAsync(Context.ConnectionId, AdminGroup(eventId));

@@ -6,6 +6,27 @@ Runs entirely on one machine with Docker Compose — no paid APIs, no cloud AI.
 > **Privacy note:** face embeddings are biometric data. This app is meant for a private family event:
 > guests give explicit consent, can delete their data at any time, and data is purged when the event expires.
 
+**In one line:** face search from a selfie, QR guest links, AI culling (blurry / eyes closed / duplicates), highlights,
+per-guest video reels and a live venue slideshow — .NET 10 + Angular 22 + InsightFace, self-hosted with Docker.
+
+## Live demo
+
+**Admin (read-only):** https://shaadilens.duckdns.org/admin/events/01a1cff5-df45-7125-8d3e-66b8b1eeda73/overview
+
+| | |
+|---|---|
+| Username | `demo@shaadilens.app` |
+| Password | `<DEMO_PASSWORD>` |
+
+- **Read-only:** browse the event, photos, culling filters, people, share links and QR posters. Every change is
+  refused by the API itself (HTTP 403), not just hidden in the UI.
+- **Reset nightly** (03:00 IST) to its seed: **royalty-free sample photos only** — no real guests or family.
+- The demo login can see the demo event and nothing else on the server.
+- Try the guest side too: open the event's **Share** tab, pick the *Demo — find your photos* link and take a selfie
+  (no form, nothing is kept after the nightly reset).
+
+<!-- Screenshots: docs/screenshots/{admin-overview,guest-match,gallery}.png (added once the demo seed photos are in) -->
+
 **Status:** Phase 3 complete — AI culling report, guest highlight reels (ffmpeg), highlights strip. Phase 2 complete — live matching, feedback, notifications, couple features, people, TV, hot folder.
 See [docs/SPEC.md](docs/SPEC.md) §12.
 

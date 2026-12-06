@@ -45,6 +45,18 @@ public sealed class TokenService(IOptions<JwtOptions> options, TimeProvider time
         return (token, expires);
     }
 
+    /// <summary>Public demo login: role DemoAdmin (not Admin) + the one event it may read. Same cookie as the admin.</summary>
+    public (string Token, DateTimeOffset ExpiresAt) CreateDemoToken(string username, Guid eventId)
+    {
+        var expires = time.GetUtcNow().AddDays(1);
+        var token = Create(_opts.Issuer, expires,
+            new Claim(ClaimTypes.NameIdentifier, "demo"),
+            new Claim(ClaimTypes.Email, username),
+            new Claim(ClaimTypes.Role, AuthConstants.DemoRole),
+            new Claim(AuthConstants.DemoEventClaim, eventId.ToString()));
+        return (token, expires);
+    }
+
     /// <summary>Guest JWT scoped to one event + one link (+ one guest, unless anonymous Full-gallery viewer).</summary>
     public (string Token, DateTimeOffset ExpiresAt) CreateGuestToken(GuestContext ctx)
     {

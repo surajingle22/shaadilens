@@ -80,7 +80,7 @@ jobs:
       - name: production env template has no real secrets
         run: |
           # every secret line must be a placeholder (GENERATED / CHANGE_ME) or empty
-          ! grep -E '^(POSTGRES_PASSWORD|JWT_SECRET|MEDIA_SIGNING_KEY|DUCKDNS_TOKEN|ADMIN_PASSWORD|SMTP_PASS|VAPID_PRIVATE|UPLOADER_API_KEY)=' deploy/.env.production.example \
+          ! grep -E '^(POSTGRES_PASSWORD|JWT_SECRET|MEDIA_SIGNING_KEY|DUCKDNS_TOKEN|ADMIN_PASSWORD|SMTP_PASS|VAPID_PRIVATE|UPLOADER_API_KEY|DEMO_ADMIN_PASSWORD)=' deploy/.env.production.example \
             | grep -vE '=(GENERATED|CHANGE_ME)?$'
 
   # ---------------------------------------------------------------------------------------------------------------

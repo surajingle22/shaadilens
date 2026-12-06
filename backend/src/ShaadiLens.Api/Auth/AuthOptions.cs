@@ -21,6 +21,13 @@ public sealed class JwtOptions
 public static class AuthConstants
 {
     public const string AdminRole = "Admin";
+    /// <summary>
+    /// Public demo login (DEMO_ADMIN_*). Deliberately NOT the Admin role: it can only call endpoints marked
+    /// [DemoAllowed] (all read-only), only for the demo event — see DemoGuardFilter.
+    /// </summary>
+    public const string DemoRole = "DemoAdmin";
+    /// <summary>JWT claim on the demo token: the one event it may see.</summary>
+    public const string DemoEventClaim = "demo_eid";
     public const string GuestRole = "Guest";
     /// <summary>The hot-folder uploader (API key): may upload, nothing else.</summary>
     public const string UploaderRole = "Uploader";

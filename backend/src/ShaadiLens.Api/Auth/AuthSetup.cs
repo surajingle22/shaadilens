@@ -18,6 +18,7 @@ public static class AuthSetup
     public static IServiceCollection AddAppAuth(this IServiceCollection services, IConfiguration config)
     {
         services.Configure<AdminOptions>(config.GetSection(AdminOptions.Section));
+        services.Configure<ShaadiLens.Application.Demo.DemoOptions>(config.GetSection(ShaadiLens.Application.Demo.DemoOptions.Section));
         services.Configure<JwtOptions>(config.GetSection(JwtOptions.Section));
         services.AddSingleton<TokenService>();
 
@@ -62,7 +63,10 @@ public static class AuthSetup
         services.Configure<UploaderOptions>(config.GetSection(UploaderOptions.Section));
 
         services.AddAuthorizationBuilder()
-            .AddPolicy(AuthConstants.AdminPolicy, p => p.RequireRole(AuthConstants.AdminRole))
+            // The demo admin passes this policy too, but DemoGuardFilter then only lets it reach [DemoAllowed]
+            // read-only actions for the demo event. Anything that checks IsInRole(Admin) directly (Hangfire
+            // dashboard) and the Upload policy keep it out.
+            .AddPolicy(AuthConstants.AdminPolicy, p => p.RequireRole(AuthConstants.AdminRole, AuthConstants.DemoRole))
             .AddPolicy(AuthConstants.GuestPolicy, p => p.RequireRole(AuthConstants.GuestRole))
             // Uploads: the admin cookie/JWT, or the hot-folder uploader's API key.
             .AddPolicy(AuthConstants.UploadPolicy, p => p

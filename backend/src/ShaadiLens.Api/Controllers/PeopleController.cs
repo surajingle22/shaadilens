@@ -12,6 +12,7 @@ namespace ShaadiLens.Api.Controllers;
 public sealed class PeopleController(PeopleService people) : ControllerBase
 {
     [HttpGet("events/{eventId:guid}/people")]
+    [DemoAllowed(DemoScope.Event, "eventId")]
     public Task<PeopleDto> List(Guid eventId, CancellationToken ct) => people.GetAsync(eventId, ct);
 
     /// <summary>Group all faces again (background job; takes seconds to a minute).</summary>

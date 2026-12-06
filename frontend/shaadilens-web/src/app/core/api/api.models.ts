@@ -27,6 +27,9 @@ export interface PagedResult<T> {
 export interface AdminSession {
   email: string;
   expiresAt: string | null;
+  /** Public read-only demo login: sees only demoEventId, every change is refused by the API (403). */
+  isDemo?: boolean;
+  demoEventId?: string | null;
 }
 
 export interface ReelSettings {

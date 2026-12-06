@@ -16,6 +16,7 @@ public sealed record SetCoverRequest(Guid? PhotoId);
 public sealed class ShareLinksController(ShareLinkService links, GuestAdminService guestAdmin, Application.Events.EventService events) : ControllerBase
 {
     [HttpGet("events/{eventId:guid}/share-links")]
+    [DemoAllowed(DemoScope.Event, "eventId")]
     public Task<IReadOnlyList<ShareLinkDto>> List(Guid eventId, CancellationToken ct) => links.ListAsync(eventId, ct);
 
     [HttpPost("events/{eventId:guid}/share-links")]
@@ -36,10 +37,12 @@ public sealed class ShareLinksController(ShareLinkService links, GuestAdminServi
     public Task<PinResponse> Pin(Guid id, PinRequest req, CancellationToken ct) => links.SetPinAsync(id, req, ct);
 
     [HttpGet("share-links/{id:guid}/qr.png")]
+    [DemoAllowed(DemoScope.ShareLink)]
     public async Task<IActionResult> Qr(Guid id, CancellationToken ct) => File(await links.QrAsync(id, ct), "image/png", "qr.png");
 
     /// <summary>Printable poster. ?size=a4 (default) or a5.</summary>
     [HttpGet("share-links/{id:guid}/poster.png")]
+    [DemoAllowed(DemoScope.ShareLink)]
     public async Task<IActionResult> Poster(Guid id, [FromQuery] string size = "a4", CancellationToken ct = default) =>
         File(await links.PosterAsync(id, size, ct), "image/png", $"poster-{size}.png");
 
@@ -54,8 +57,15 @@ public sealed class ShareLinksController(ShareLinkService links, GuestAdminServi
 
     // ---------- guests ----------
 
+    /// <summary>Guests of the event. The public demo sees them without phone numbers and emails (those are other
+    /// visitors who tried the demo guest link).</summary>
     [HttpGet("events/{eventId:guid}/guests")]
-    public Task<IReadOnlyList<GuestAdminDto>> Guests(Guid eventId, CancellationToken ct) => guestAdmin.ListAsync(eventId, ct);
+    [DemoAllowed(DemoScope.Event, "eventId")]
+    public async Task<IReadOnlyList<GuestAdminDto>> Guests(Guid eventId, CancellationToken ct)
+    {
+        var guests = await guestAdmin.ListAsync(eventId, ct);
+        return User.IsDemo() ? guests.Select(g => g with { Phone = null, Email = null }).ToList() : guests;
+    }
 
     [HttpPost("guests/{guestId:guid}/search")]
     public Task<MatchSummary> Research(Guid guestId, CancellationToken ct) => guestAdmin.ResearchAsync(guestId, ct);

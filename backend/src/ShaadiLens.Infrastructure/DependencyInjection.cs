@@ -90,6 +90,7 @@ public static class DependencyInjection
         services.AddScoped<BurstGrouper>();
         services.AddScoped<MatchJobs>();
         services.AddScoped<PurgeJobs>();
+        services.AddScoped<Demo.DemoResetJob>();
         services.AddScoped<ClusterJobs>();
         services.AddScoped<Reels.ReelJobs>();
         services.AddSingleton<Reels.MusicLibrary>();

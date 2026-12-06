@@ -12,6 +12,7 @@ public sealed class PhotosController(PhotoService photos) : ControllerBase
 {
     /// <summary>Photo with its face boxes (for the admin face overlay).</summary>
     [HttpGet("{id:guid}")]
+    [DemoAllowed(DemoScope.Photo)]
     public Task<PhotoDetailDto> Get(Guid id, CancellationToken ct) => photos.GetAsync(id, ct);
 
     /// <summary>Hide, highlight or move to another collection. Omitted fields are unchanged.</summary>

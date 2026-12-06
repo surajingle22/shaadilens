@@ -24,6 +24,9 @@ data/
 # Background music for reels: you choose and license the tracks, they are never committed
 music/*
 !music/README.md
+# Public demo photos: royalty-free samples you add yourself, never committed
+demo-seed/*
+!demo-seed/README.md
 *.log
 
 # IDE / OS

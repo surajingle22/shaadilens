@@ -18,8 +18,8 @@ import { errorMessage } from '../../core/notify';
         <h1>ShaadiLens admin</h1>
 
         <mat-form-field appearance="outline">
-          <mat-label>Email</mat-label>
-          <input matInput type="email" formControlName="email" autocomplete="username" />
+          <mat-label>Email or username</mat-label>
+          <input matInput type="text" inputmode="email" formControlName="email" autocomplete="username" autocapitalize="off" />
         </mat-form-field>
 
         <mat-form-field appearance="outline">
@@ -66,7 +66,7 @@ export class Login {
   protected readonly showPassword = signal(false);
 
   protected readonly form = inject(FormBuilder).nonNullable.group({
-    email: ['', [Validators.required, Validators.email]],
+    email: ['', Validators.required],
     password: ['', Validators.required],
   });
 
@@ -76,7 +76,10 @@ export class Login {
     try {
       const { email, password } = this.form.getRawValue();
       await this.auth.login(email, password);
-      await this.router.navigateByUrl(this.returnUrl() || '/admin/events');
+      // The demo login only has one event: open it directly.
+      const demoEvent = this.auth.session()?.demoEventId;
+      const home = demoEvent ? `/admin/events/${demoEvent}/overview` : '/admin/events';
+      await this.router.navigateByUrl(this.returnUrl() || home);
     } catch (err) {
       this.error.set(errorMessage(err, 'Sign in failed'));
     } finally {
